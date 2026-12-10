@@ -157,6 +157,96 @@ class MidtransQrisPaymentTest extends TestCase
         $response->assertStatus(403);
     }
 
+    public function test_customer_can_simulate_qris_payment_confirmation_when_enabled(): void
+    {
+        config(['payment.simulation_enabled' => true]);
+        $order = $this->createUnpaidOrderForSimulation('qris', 'SIM-QRIS');
+
+        $this->post(route('customer.payment.simulate-confirmation', $order->order_number))
+            ->assertRedirect(route('customer.order-status', $order->order_number));
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'method' => 'qris',
+            'status' => 'success',
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payment_status' => 'paid',
+            'status' => 'menunggu',
+        ]);
+    }
+
+    public function test_customer_can_simulate_cash_payment_confirmation_when_enabled(): void
+    {
+        config(['payment.simulation_enabled' => true]);
+        $order = $this->createUnpaidOrderForSimulation('cash', 'SIM-CASH');
+
+        $this->post(route('customer.payment.simulate-confirmation', $order->order_number))
+            ->assertRedirect(route('customer.order-status', $order->order_number));
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'method' => 'cash',
+            'status' => 'success',
+            'cash_received' => 25000,
+            'cash_change' => 0,
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payment_status' => 'paid',
+            'payment_method' => 'cash',
+            'status' => 'menunggu',
+        ]);
+    }
+
+    public function test_payment_simulation_is_disabled_by_default(): void
+    {
+        config(['payment.simulation_enabled' => false]);
+        $order = $this->createUnpaidOrderForSimulation('qris', 'SIM-OFF');
+
+        $this->post(route('customer.payment.simulate-confirmation', $order->order_number))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'status' => 'pending',
+        ]);
+    }
+
+    private function createUnpaidOrderForSimulation(string $method, string $suffix): Order
+    {
+        $table = RestaurantTable::create([
+            'table_number' => substr($suffix, -2) === 'IS' ? '81' : (substr($suffix, -2) === 'SH' ? '82' : '83'),
+            'qr_token' => 'token-' . strtolower($suffix),
+            'status' => 'available',
+        ]);
+        $orderNumber = 'MRM-' . $suffix . '-' . time();
+        $order = Order::create([
+            'order_number' => $orderNumber,
+            'table_id' => $table->id,
+            'customer_name' => 'Testing User',
+            'order_type' => 'dine_in',
+            'total_amount' => 25000,
+            'subtotal' => 25000,
+            'discount_amount' => 0,
+            'tax_amount' => 0,
+            'final_amount' => 25000,
+            'status' => 'menunggu_pembayaran',
+            'payment_method' => $method,
+            'payment_status' => 'unpaid',
+        ]);
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_code' => strtoupper($method) . '-' . $suffix . '-' . time(),
+            'method' => $method,
+            'amount' => 25000,
+            'status' => 'pending',
+        ]);
+
+        return $order;
+    }
+
     public function test_payment_status_api(): void
     {
         $table = RestaurantTable::firstOrCreate(

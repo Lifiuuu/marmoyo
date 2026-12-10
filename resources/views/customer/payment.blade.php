@@ -81,6 +81,16 @@
                 </div>
             </form>
 
+            @if(config('payment.simulation_enabled'))
+                <form action="{{ route('customer.payment.simulate-confirmation', ['orderNumber' => $order->order_number]) }}" method="POST" class="border border-dashed border-amber-400 bg-amber-50 rounded-xl p-3 space-y-2">
+                    @csrf
+                    <p class="text-[10px] font-bold text-amber-800">Mode testing — tidak memproses pembayaran sungguhan</p>
+                    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black py-3 rounded-xl shadow-sm transition">
+                        Simulasikan Konfirmasi Pembayaran QRIS
+                    </button>
+                </form>
+            @endif
+
             <script>
                 function handleVerifySubmit(form) {
                     const btn = document.getElementById('btn-verify-qris');
@@ -186,6 +196,16 @@
                     <p class="text-stone-600 text-[11px]"><strong class="text-stone-900">Validasi POS:</strong> Kasir men-scan kode untuk memvalidasi pembayaran Anda.</p>
                 </div>
             </div>
+
+            @if(config('payment.simulation_enabled'))
+                <form action="{{ route('customer.payment.simulate-confirmation', ['orderNumber' => $order->order_number]) }}" method="POST" class="border border-dashed border-amber-400 bg-amber-50 rounded-xl p-3 space-y-2">
+                    @csrf
+                    <p class="text-[10px] font-bold text-amber-800">Mode testing — tidak memproses pembayaran sungguhan</p>
+                    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black py-3 rounded-xl shadow-sm transition">
+                        Simulasikan Konfirmasi Pembayaran Tunai
+                    </button>
+                </form>
+            @endif
 
             <!-- Switch to QRIS Button -->
             <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
