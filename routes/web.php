@@ -39,6 +39,7 @@ Route::get('/payment/{orderNumber}', [CustomerOrderController::class, 'payment']
 Route::get('/payment/{orderNumber}/status', [CustomerOrderController::class, 'paymentStatusApi'])->name('customer.payment.status-api');
 Route::get('/customer/payment/status/{orderNumber}', [CustomerOrderController::class, 'paymentStatusApi']);
 Route::post('/payment/{orderNumber}/verify', [CustomerOrderController::class, 'verifyQris'])->name('customer.verify-qris');
+Route::post('/payment/{orderNumber}/simulate-confirmation', [CustomerOrderController::class, 'simulatePaymentConfirmation'])->name('customer.payment.simulate-confirmation');
 Route::post('/payment/{orderNumber}/switch', [CustomerOrderController::class, 'switchPaymentMethod'])->name('customer.payment.switch');
 Route::get('/order/{orderNumber}/status', [CustomerOrderController::class, 'orderStatus'])->name('customer.order-status');
 Route::get('/order/{orderNumber}/receipt', [CustomerOrderController::class, 'downloadReceipt'])->name('customer.download-receipt');
