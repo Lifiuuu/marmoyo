@@ -17,7 +17,6 @@ use App\Services\Payment\QrisPaymentService;
 use App\Services\Printer\KitchenPrintFormatter;
 use App\Services\Table\TableSessionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 class CustomerOrderController extends Controller
@@ -364,57 +363,6 @@ class CustomerOrderController extends Controller
         // 4. Strictly FAIL if payment is not yet recorded as paid
         return redirect()->route('customer.payment', ['orderNumber' => $order->order_number])
             ->with('error', $result['message']);
-    }
-
-    /**
-     * Confirm a payment for public user testing when simulation is enabled.
-     */
-    public function simulatePaymentConfirmation(string $orderNumber)
-    {
-        abort_unless(config('payment.simulation_enabled'), 404);
-
-        $order = Order::with('payment')->where('order_number', $orderNumber)->firstOrFail();
-        $payment = $order->payment;
-
-        if (!$payment || !in_array($payment->method, ['qris', 'cash'], true)) {
-            return redirect()->route('customer.payment', ['orderNumber' => $order->order_number])
-                ->with('error', 'Data pembayaran tidak valid untuk simulasi.');
-        }
-
-        if ($order->isPaid() || $payment->isSuccess()) {
-            return redirect()->route('customer.order-status', ['orderNumber' => $order->order_number])
-                ->with('success', 'Pembayaran pesanan ini sudah dikonfirmasi.');
-        }
-
-        if ($payment->method === 'qris') {
-            $this->qrisService->markPaymentSuccess($payment, [
-                'simulation' => true,
-                'source' => 'user_testing',
-                'transaction_status' => 'settlement',
-            ]);
-        } else {
-            DB::transaction(function () use ($payment, $order) {
-                $payment->update([
-                    'status' => 'success',
-                    'cash_received' => $order->final_amount,
-                    'cash_change' => 0,
-                    'paid_at' => now(),
-                    'payload_meta' => [
-                        'simulation' => true,
-                        'source' => 'user_testing',
-                    ],
-                ]);
-
-                $order->update([
-                    'status' => 'menunggu',
-                    'payment_status' => 'paid',
-                    'payment_method' => 'cash',
-                ]);
-            });
-        }
-
-        return redirect()->route('customer.order-status', ['orderNumber' => $order->order_number])
-            ->with('success', 'Konfirmasi pembayaran simulasi berhasil.');
     }
 
     /**
